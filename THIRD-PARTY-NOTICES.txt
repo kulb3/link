@@ -1,0 +1,84 @@
+Link - Third-Party Notices
+
+This file contains the third-party notices for Link, made by kulb.
+
+
+NDI®
+====
+
+NDI® is a registered trademark of Vizrt NDI AB. More information about NDI: https://ndi.video/
+
+Link is built with the NDI® SDK for Windows 6.3.2.0. NDI SDK components incorporated in Link:
+Copyright (C) 2023-2026 Vizrt NDI AB. All rights reserved.
+
+Link uses the NDI SDK header files (Include\*.h), unmodified, to call the NDI Runtime. Each of those
+header files carries the following notice, reproduced verbatim:
+
+    NOTE : The following MIT license applies to this file ONLY and not to the SDK as a whole. Please review
+    the SDK documentation for the description of the full license terms, which are also provided in the file
+    "NDI License Agreement.pdf" within the SDK or online at http://ndi.link/ndisdk_license. Your use of any
+    part of this SDK is acknowledgment that you agree to the SDK license terms. The full NDI SDK may be
+    downloaded at http://ndi.video/
+
+    ***********************************************************************************************************
+
+    Copyright (C) 2023-2026 Vizrt NDI AB. All rights reserved.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+    associated documentation files(the "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
+    copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+    following conditions :
+
+    The above copyright notice and this permission notice shall be included in all copies or substantial
+    portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+    LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+    EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+    IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+    THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The NDI SDK as a whole is licensed under the NDI SDK License Agreement:
+https://get.ndi.video/NDI_SDK_License_Agreement
+
+NDI Runtime
+-----------
+
+The NDI 6 Runtime (Processing.NDI.Lib.x64.dll) is NOT included with Link and is not installed by the
+Link installer. You install it separately from NDI (https://ndi.link/NDIRedistV6); it is governed by
+NDI's own license agreement and third-party notices, which are installed with it.
+
+NDI terms
+---------
+
+In this section, "NDI Software" means the NDI SDK, the NDI Runtime, the NDI products, and any part of them,
+including any protocols used by them.
+
+You may not, and may not attempt to:
+
+- (a) modify the NDI Software or any part of it;
+- (b) reverse engineer, disassemble, decompile or recompile the NDI Software or any part of it, or any
+  protocols used by the NDI Software, whether transmitted or received over a network or used internally or
+  externally to the physical or virtual machine on which it is operating;
+- (c) circumvent any technical limitations in the NDI Software or any part of it;
+- (d) remove, obscure or alter any proprietary notices or labels contained on or within the NDI Software or
+  any part of it.
+
+Warranty disclaimer on behalf of NDI. ANY AND ALL WARRANTIES, EXPRESS OR IMPLIED, ON BEHALF OF NDI AND EACH OF
+ITS LICENSORS ARE DISCLAIMED, INCLUDING ANY WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE,
+NON-INFRINGEMENT, TITLE OR QUIET ENJOYMENT.
+
+Liability disclaimer on behalf of NDI. TO THE EXTENT PERMITTED BY APPLICABLE LAW, NDI AND ITS LICENSORS ARE NOT
+LIABLE FOR ANY DAMAGES, WHETHER DIRECT, INDIRECT, INCIDENTAL OR CONSEQUENTIAL, ARISING FROM THE USE OF LINK
+OR OF THE NDI SOFTWARE.
+
+Export. You must comply fully with all relevant export laws and regulations, including those of the United
+States, and you may not export or re-export Link, the NDI Software or any part of them, directly or
+indirectly, in violation of those laws.
+
+Link is not a product of NDI and is not sponsored or endorsed by NDI.
+
+If you use Link to develop another product, you must comply with the terms of the NDI SDK license,
+including that your product has current and complete NDI compatibility, and you must include these NDI terms
+in your product's end-user license agreement.

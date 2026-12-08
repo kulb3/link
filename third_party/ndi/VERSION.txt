@@ -1,0 +1,7 @@
+NDI SDK for Windows 6.3.2.0 (official NDI 6 SDK installer from NDI; default location C:\Program Files\NDI\NDI 6 SDK)
+include\*.h = the SDK's Include\*.h (17 files), unmodified.
+Verified byte-identical to the installed official SDK on 2026-10-06 (cmp, all 17 files; no file added or missing).
+SHA-256 of the "sha256sum *.h" listing of the 17 files: a8e531c0655df70deedba163d8ce8cb870652f1390b992e54ffda73ea3ed6f65
+Earlier recorded as "NDI 2026-01-21 git-43259a87 v6.3.0.3": the header set is unchanged from 6.3.0.3 to 6.3.2.0.
+SDK license accepted: NDI SDK License Agreement as shipped with 6.3.2.0 (same text as v1.1, 15 August 2025),
+"NDI SDK License Agreement.pdf" SHA-256 11ae13ae038d5af06d2fd5f9e55cbbdb97e75d2526656a0dbaa4dafcb7bf48e6.
