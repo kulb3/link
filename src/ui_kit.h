@@ -85,9 +85,8 @@ public:
     bool Attach(HWND window, const Theme &theme);
     void Resize();
     void SetDpi(UINT dpi);
-    bool Begin(); // false when there is nothing to draw on (the render target could not be created)
-    bool End();   // false when the frame was not shown; the target is then recreated on the next Begin
-    HRESULT LastError() const { return lastError_; } // why the last Begin or End failed
+    bool Begin(); // false when there is nothing to draw on
+    void End();   // recreates the target on the next Begin when the device was lost
     void Release(); // frees the render target (window hidden); recreated on the next Begin
 
     void Clear(Color color);
@@ -101,11 +100,6 @@ public:
     void PushClip(const Rect &rect);
     void PopClip();
 
-    // CLI self-test only (never set by the app): the next N render-target creations fail, and the next N
-    // presentations end as a lost target (D2DERR_RECREATE_TARGET) with nothing of the frame shown.
-    static inline int testFailCreate = 0;
-    static inline int testFailPresent = 0;
-
 private:
     IDWriteTextFormat *Format(TextStyle style, bool wrap);
     ID2D1SolidColorBrush *Brush(Color color);
@@ -113,7 +107,6 @@ private:
     HWND window_ = nullptr;
     const Theme *theme_ = nullptr;
     UINT dpi_ = 96;
-    HRESULT lastError_ = S_OK;
     winrt::com_ptr<ID2D1Factory> factory_;
     winrt::com_ptr<IDWriteFactory> dwrite_;
     winrt::com_ptr<ID2D1HwndRenderTarget> target_;

@@ -18,7 +18,6 @@ constexpr wchar_t kWindowClass[] = L"Link.Window";
 constexpr wchar_t kPreviewClass[] = L"Link.Preview";
 constexpr UINT WM_PUBLISH_PREVIEW = WM_APP + 20;
 constexpr UINT WM_RELAYOUT = WM_APP + 21;
-constexpr UINT_PTR kRepaintTimer = 1; // a failed paint is tried again
 
 constexpr float kHeaderHeight = 52;
 constexpr float kPanelHeight = 136; // state, connection, audio sources, source details
@@ -46,9 +45,6 @@ bool StatusWindow::Create(HINSTANCE instance, PreviewHost *preview, Actions acti
     windowClass.lpfnWndProc = WindowProc;
     windowClass.hInstance = instance;
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    // The theme background under everything: a paint that does not reach the screen leaves the window dark, not white.
-    static const HBRUSH background = CreateSolidBrush(ui::Theme::Ref(theme_.background));
-    windowClass.hbrBackground = background;
     windowClass.lpszClassName = kWindowClass;
     RegisterClassExW(&windowClass);
     WNDCLASSEXW previewClass{sizeof(previewClass)};
@@ -212,12 +208,9 @@ void StatusWindow::Show()
 {
     if (!window_)
         return;
-    // Every opening draws on a new render target: one made before a hidden start or a display change is not reused.
-    canvas_.Release();
     ShowWindow(window_, IsIconic(window_) ? SW_RESTORE : SW_SHOW);
     SetForegroundWindow(window_);
     SetPage(page_);
-    InvalidateRect(window_, nullptr, TRUE);
 }
 
 void StatusWindow::ShowSettings()
@@ -474,7 +467,6 @@ void StatusWindow::Paint()
 {
     PAINTSTRUCT paint;
     BeginPaint(window_, &paint);
-    bool shown = false;
     if (canvas_.Begin()) {
         RECT client;
         GetClientRect(window_, &client);
@@ -490,22 +482,9 @@ void StatusWindow::Paint()
             PaintStream(canvas_, theme_);
         else
             settings_.Paint(canvas_, theme_, hover_, pressed_);
-        shown = canvas_.End();
+        canvas_.End();
     }
     EndPaint(window_, &paint);
-    if (shown) {
-        if (paintFailures_ > 0)
-            Logf("Window: drawn again after %d failed paint(s)", paintFailures_);
-        paintFailures_ = 0;
-        return;
-    }
-    // BeginPaint has validated the window, so nothing would ask for this paint again: schedule it (100 ms, doubling to
-    // at most 1 s, for as long as it fails). Until then the class background keeps the window dark.
-    if (paintFailures_ == 0)
-        Logf("Window: paint failed (0x%08lX); retrying", static_cast<unsigned long>(canvas_.LastError()));
-    ++paintFailures_;
-    const UINT delay = paintFailures_ >= 4 ? 1000u : 100u << (paintFailures_ - 1);
-    SetTimer(window_, kRepaintTimer, delay, nullptr);
 }
 
 std::vector<ui::Widget *> StatusWindow::HitWidgets()
@@ -593,21 +572,10 @@ LRESULT StatusWindow::Handle(UINT message, WPARAM wParam, LPARAM lParam)
         return 0;
     }
     case WM_ERASEBKGND:
-        break; // the class background (theme colour); the paint then covers it
+        return 1;
     case WM_PAINT:
         Paint();
         return 0;
-    case WM_TIMER:
-        if (wParam == kRepaintTimer) {
-            KillTimer(window_, kRepaintTimer);
-            InvalidateRect(window_, nullptr, TRUE);
-            return 0;
-        }
-        break;
-    case WM_DISPLAYCHANGE: // displays added, removed or changed (for example while Windows starts): a new target
-        canvas_.Release();
-        InvalidateRect(window_, nullptr, TRUE);
-        break;
     case WM_CTLCOLOREDIT: { // dark text fields
         HDC dc = reinterpret_cast<HDC>(wParam);
         SetTextColor(dc, theme_.TextColorRef());

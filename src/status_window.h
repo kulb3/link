@@ -69,7 +69,6 @@ private:
     const ui::Theme &theme_ = ui::DefaultTheme();
     HFONT editFont_ = nullptr;
     HBRUSH editBrush_ = nullptr;
-    int paintFailures_ = 0; // failed paints in a row; each one schedules a repaint (kRepaintTimer)
     Page page_ = Page::Stream;
 
     ui::Tab streamTab_, settingsTab_;
