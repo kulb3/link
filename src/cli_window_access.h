@@ -38,6 +38,7 @@ struct WindowTestAccess {
     static bool HideToggleOn(StatusWindow &w){return w.settings_.hideToggle_.on;}
     static void ClickHideToggle(StatusWindow &w){w.settings_.hideToggle_.Click({});}
     static DWORD Affinity(StatusWindow &w){DWORD a=0;GetWindowDisplayAffinity(w.window_,&a);return a;}
+    static int AffinityCalls(const StatusWindow &w){return w.affinityCalls_;}
     // Input audio source in Settings.
     static bool InputListed(StatusWindow &w,const ui::Widget *item){for(auto *x:w.settings_.Widgets()) if(x==item)return true;return false;}
     static bool InputOffState(StatusWindow &w){

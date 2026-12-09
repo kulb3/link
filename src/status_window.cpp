@@ -73,7 +73,11 @@ bool StatusWindow::Create(HINSTANCE instance, PreviewHost *preview, Actions acti
 
     // "Hide window from stream" (Settings, off by default): the window is excluded from every screen capture,
     // the stream included (WGC honours display affinity). Off: it is captured like any other window.
-    SetHiddenFromStream(GetPrivateProfileIntW(L"Window", L"HideFromStream", 0, settingsPath_.c_str()) != 0);
+    // Only remembered here: the affinity is applied when the window opens (Show), never to the hidden window at
+    // start. A SetWindowDisplayAffinity call on the hidden window at Windows logon left its empty (white) frame on
+    // screen, drawn by the compositor although the window stayed hidden (gone on Exit, 1.0.0).
+    wantHiddenFromStream_ = GetPrivateProfileIntW(L"Window", L"HideFromStream", 0, settingsPath_.c_str()) != 0;
+    Logf("Window: hide from stream %s (applied when the window opens)", wantHiddenFromStream_ ? "on" : "off");
     const BOOL dark = TRUE;
     DwmSetWindowAttribute(window_, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
     // Windows 11: title bar in the header colour, hairline window edge (ignored on Windows 10).
@@ -138,7 +142,22 @@ bool StatusWindow::Create(HINSTANCE instance, PreviewHost *preview, Actions acti
 
 void StatusWindow::SetHiddenFromStream(bool hide)
 {
-    const BOOL applied = SetWindowDisplayAffinity(window_, hide ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+    wantHiddenFromStream_ = hide;
+    if (IsWindowVisible(window_))
+        ApplyDisplayAffinity();
+}
+
+void StatusWindow::ApplyDisplayAffinity()
+{
+    const DWORD wanted = wantHiddenFromStream_ ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE;
+    DWORD current = 0;
+    GetWindowDisplayAffinity(window_, &current);
+    if (current == wanted) { // nothing to change (the default WDA_NONE needs no call at all)
+        hiddenFromStream_ = current == WDA_EXCLUDEFROMCAPTURE;
+        return;
+    }
+    ++affinityCalls_;
+    const BOOL applied = SetWindowDisplayAffinity(window_, wanted);
     DWORD affinity = 0;
     GetWindowDisplayAffinity(window_, &affinity);
     hiddenFromStream_ = applied && affinity == WDA_EXCLUDEFROMCAPTURE;
@@ -209,6 +228,7 @@ void StatusWindow::Show()
     if (!window_)
         return;
     ShowWindow(window_, IsIconic(window_) ? SW_RESTORE : SW_SHOW);
+    ApplyDisplayAffinity(); // before the first paint, which comes from the message loop
     SetForegroundWindow(window_);
     SetPage(page_);
 }

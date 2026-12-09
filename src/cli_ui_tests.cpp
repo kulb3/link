@@ -77,6 +77,21 @@ int RunUiSelfTest(){
         RegDeleteKeyValueW(HKEY_CURRENT_USER,approvedKey,L"Link");
         check(SetLaunchWithWindows(false)&&!IsLaunchWithWindowsEnabled(),"Startup: launch with Windows turns off");
     }
+    { // display affinity: never set on the hidden window at start; applied on opening and on the toggle while open
+        const std::wstring file=folder+L"\\affinity.ini";SaveHideWindowFromStream(file,true);
+        StatusWindow window;PreviewHost preview;window.Create(GetModuleHandleW(nullptr),&preview,{},file);
+        const HWND handle=WindowTestAccess::Handle(window);
+        auto affinity=[&]{DWORD value=0;GetWindowDisplayAffinity(handle,&value);return value;};
+        const bool noneAtStart=WindowTestAccess::AffinityCalls(window)==0&&!window.HiddenFromStream();
+        window.Show();const bool onOpen=affinity()==WDA_EXCLUDEFROMCAPTURE&&window.HiddenFromStream();
+        window.SetHiddenFromStream(false);const bool offWhileOpen=affinity()==WDA_NONE&&!window.HiddenFromStream();
+        window.SetHiddenFromStream(true);const bool onWhileOpen=affinity()==WDA_EXCLUDEFROMCAPTURE;
+        SendMessageW(handle,WM_CLOSE,0,0);const int callsBeforeToggle=WindowTestAccess::AffinityCalls(window);window.SetHiddenFromStream(false);const bool untouchedWhileClosed=WindowTestAccess::AffinityCalls(window)==callsBeforeToggle;
+        window.Show();const bool appliedOnReopen=affinity()==WDA_NONE&&!window.HiddenFromStream();
+        SendMessageW(handle,WM_CLOSE,0,0);
+        check(noneAtStart&&onOpen&&offWhileOpen&&onWhileOpen&&untouchedWhileClosed&&appliedOnReopen,
+              "Hide from stream: no display affinity on the hidden window at start; applied on opening, on the toggle while open, and on the next opening after a change while closed");
+    }
     int ndiInfoOpened=0,runtimeOpened=0;
     {
         StatusWindow window;PreviewHost preview;StatusWindow::Actions actions;

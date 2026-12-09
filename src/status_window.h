@@ -33,8 +33,8 @@ public:
     void Show();         // brings the window up on its current page
     void ShowSettings(); // brings the window up on the Settings page
     void Update(const SessionStatus &status, bool busy, const std::string &runningFingerprint);
-    // Excludes the window from screen capture (or captures it again) at once; called with the saved setting
-    // at Create and by the Settings toggle.
+    // The Settings toggle: excludes the window from screen capture (or captures it again) at once while the
+    // window is open; while it is closed, the next Show() applies it. Create only reads the saved setting.
     void SetHiddenFromStream(bool hide);
     bool HiddenFromStream() const { return hiddenFromStream_; }
 
@@ -81,6 +81,9 @@ private:
     bool showPreview_ = true; // user preference ([Window] ShowPreview)
     bool previewDetached_ = false; // Set by DetachPreview (Exit/end of session); the preview stays off
     bool hiddenFromStream_ = false; // [Window] HideFromStream applied (WDA_EXCLUDEFROMCAPTURE confirmed)
+    bool wantHiddenFromStream_ = false; // the setting; applied by ApplyDisplayAffinity() only while the window is shown
+    void ApplyDisplayAffinity();
+    int affinityCalls_ = 0; // SetWindowDisplayAffinity calls (the UI test checks none happens while hidden)
 
     // What is currently displayed.
     SessionState state_ = SessionState::Stopped;
