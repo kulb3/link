@@ -65,5 +65,24 @@ struct WindowTestAccess {
         std::ofstream out(file,std::ios::binary);out.write(reinterpret_cast<const char *>(&header),sizeof(header));out.write(reinterpret_cast<const char *>(&info.bmiHeader),sizeof(info.bmiHeader));out.write(reinterpret_cast<const char *>(pixels),width*height*4);
         SelectObject(memory,old);DeleteObject(bitmap);DeleteDC(memory);ReleaseDC(h,dc);
     }
+    // Runs the message loop for `ms` (paints and timers as in the app, no forced UpdateWindow), then reads the
+    // client area as shown and returns the share of dark pixels (each channel below 64), 0..1. Saves it as a BMP.
+    static double DarkShareAfter(StatusWindow &w,DWORD ms,const std::wstring &file){
+        MSG message;for(ULONGLONG until=GetTickCount64()+ms;GetTickCount64()<until;){
+            while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE)){TranslateMessage(&message);DispatchMessageW(&message);}Sleep(10);}
+        HWND h=w.window_;RECT rect;GetClientRect(h,&rect);const int width=rect.right,height=rect.bottom;
+        if(width<=0||height<=0)return 0;
+        HDC dc=GetDC(h),memory=CreateCompatibleDC(dc);
+        BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);info.bmiHeader.biWidth=width;info.bmiHeader.biHeight=-height;info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;
+        void *pixels=nullptr;HBITMAP bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&pixels,nullptr,0);auto old=SelectObject(memory,bitmap);
+        BitBlt(memory,0,0,width,height,dc,0,0,SRCCOPY);
+        const auto *p=static_cast<const unsigned char *>(pixels);size_t dark=0;const size_t total=size_t(width)*height;
+        for(size_t i=0;i<total;++i)dark+=p[i*4]<64&&p[i*4+1]<64&&p[i*4+2]<64;
+        BITMAPFILEHEADER header{};header.bfType=0x4d42;header.bfOffBits=sizeof(header)+sizeof(BITMAPINFOHEADER);header.bfSize=header.bfOffBits+width*height*4;
+        std::ofstream out(file,std::ios::binary);out.write(reinterpret_cast<const char *>(&header),sizeof(header));out.write(reinterpret_cast<const char *>(&info.bmiHeader),sizeof(info.bmiHeader));out.write(reinterpret_cast<const char *>(pixels),width*height*4);
+        SelectObject(memory,old);DeleteObject(bitmap);DeleteDC(memory);ReleaseDC(h,dc);
+        return double(dark)/double(total);
+    }
+    static void Hide(StatusWindow &w){ShowWindow(w.window_,SW_HIDE);}
 };
 } // namespace link

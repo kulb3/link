@@ -178,6 +178,31 @@ int RunUiSelfTest(){
         check(WindowTestAccess::DisplayPickerVisible(window)&&WindowTestAccess::DisplayChoice(window)==L"Selected display (not connected)","Display: Settings shows the selected display as not connected, never another display");
         window.Destroy();
     }
+    {
+        // White window after an autostart (2026-12-09): the window is created hidden, the status refresh runs, then it is
+        // opened from the tray. A first paint that fails must be repainted, and a paint that never succeeds must still
+        // show the dark background, never white. Faults are forced in ui::Canvas (test-only counters).
+        const auto openAfterAutostart=[&](const wchar_t *name,int failCreate,int failPresent,bool displayChange,DWORD wait){
+            StatusWindow window;PreviewHost preview;
+            window.Create(GetModuleHandleW(nullptr),&preview,{},folder+L"\\paint-"+name+L".ini"); // hidden, like --autostart
+            window.Update({},false,{});window.Update({},false,{});
+            if(displayChange){window.Show();WindowTestAccess::DarkShareAfter(window,200,folder+L"\\paint-before.bmp");
+                WindowTestAccess::Hide(window);window.Update({},false,{});
+                SendMessageW(WindowTestAccess::Handle(window),WM_DISPLAYCHANGE,32,MAKELPARAM(2560,1440));}
+            ui::Canvas::testFailCreate=failCreate;ui::Canvas::testFailPresent=failPresent;
+            window.Show();
+            const double dark=WindowTestAccess::DarkShareAfter(window,wait,folder+L"\\paint-"+name+L".bmp");
+            ui::Canvas::testFailCreate=ui::Canvas::testFailPresent=0;
+            window.Destroy();
+            printf("  %ls: %.0f%% dark\n",name,dark*100);
+            return dark;
+        };
+        check(openAfterAutostart(L"normal",0,0,false,400)>0.8,"Paint: opened after a hidden start, the window is drawn dark");
+        check(openAfterAutostart(L"lost-target",0,1,false,1500)>0.8,"Paint: a first paint whose target is lost (D2DERR_RECREATE_TARGET) is repainted, not left white");
+        check(openAfterAutostart(L"create-fails",1,0,false,1500)>0.8,"Paint: a first paint whose render target cannot be created is retried, not left white");
+        check(openAfterAutostart(L"display-change",0,1,true,1500)>0.8,"Paint: a display change between hide and the first paint, then a lost target, still ends drawn");
+        check(openAfterAutostart(L"never-paints",1000,0,false,2500)>0.8,"Paint: a window whose paint never succeeds shows the dark background, never white");
+    }
     RegOverridePredefKey(HKEY_CURRENT_USER,nullptr);RegCloseKey(isolated);RegDeleteTreeW(HKEY_CURRENT_USER,registry.c_str());
     {
         // The captured display is an identity chosen at Start: never a position, never a fallback to another display.

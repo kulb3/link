@@ -3,7 +3,7 @@
 
 // The file and product version in app.rc and the installer. installer\build-installer.ps1 reads the
 // LINK_VERSION define and checks Link.exe against it.
-#define LINK_VERSION "1.0.0"
+#define LINK_VERSION "1.0.1"
 #define LINK_VERSION_NUMBERS 1, 0, 0, 0
 
 // The Git commit the binary was built from (build.ps1 writes build\gen\source_commit.h; "-dirty" when the

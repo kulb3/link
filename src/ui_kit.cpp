@@ -60,8 +60,16 @@ bool Canvas::Begin()
             float(dpi_), float(dpi_));
         const auto hwndProps =
             D2D1::HwndRenderTargetProperties(window_, D2D1::SizeU(UINT(client.right), UINT(client.bottom)));
-        if (FAILED(factory_->CreateHwndRenderTarget(props, hwndProps, target_.put())))
+        if (testFailCreate > 0) {
+            --testFailCreate;
+            lastError_ = E_FAIL;
             return false;
+        }
+        if (const HRESULT hr = factory_->CreateHwndRenderTarget(props, hwndProps, target_.put()); FAILED(hr)) {
+            lastError_ = hr;
+            target_ = nullptr;
+            return false;
+        }
         target_->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE); // opaque target
         brush_ = nullptr;
     }
@@ -76,12 +84,26 @@ void Canvas::Release()
     target_ = nullptr;
 }
 
-void Canvas::End()
+bool Canvas::End()
 {
-    if (target_ && target_->EndDraw() == D2DERR_RECREATE_TARGET) {
-        target_ = nullptr;
-        brush_ = nullptr;
+    if (!target_)
+        return false;
+    HRESULT hr;
+    if (testFailPresent > 0) { // a lost target shows nothing of the frame: modelled as a white client
+        --testFailPresent;
+        target_->Clear(D2D1_COLOR_F{1, 1, 1, 1});
+        target_->EndDraw();
+        hr = D2DERR_RECREATE_TARGET;
+    } else {
+        hr = target_->EndDraw();
     }
+    if (SUCCEEDED(hr))
+        return true;
+    // Any failed EndDraw (a lost target above all) means this frame may not be on screen: start from a new target.
+    lastError_ = hr;
+    target_ = nullptr;
+    brush_ = nullptr;
+    return false;
 }
 
 ID2D1SolidColorBrush *Canvas::Brush(Color color)
